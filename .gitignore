@@ -1,0 +1,9 @@
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+/android/
+/ios/
+/test/
+*.keystore
+*.jks

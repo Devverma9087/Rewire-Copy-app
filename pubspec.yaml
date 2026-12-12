@@ -1,0 +1,19 @@
+name: steadfast
+description: Personal quit-porn recovery companion.
+publish_to: 'none'
+version: 2.0.0+20
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: any
+  fl_chart: any
+  camera: any
+  local_auth: any
+  http: any
+
+flutter:
+  uses-material-design: true
