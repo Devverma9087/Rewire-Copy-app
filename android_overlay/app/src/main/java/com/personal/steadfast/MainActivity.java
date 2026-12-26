@@ -79,7 +79,7 @@ public class MainActivity extends FlutterFragmentActivity {
                             }
                             case "share": {
                                 Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                                        .putExtra(Intent.EXTRA_SUBJECT, "Steadfast backup")
+                                        .putExtra(Intent.EXTRA_SUBJECT, "Rewire backup")
                                         .putExtra(Intent.EXTRA_TEXT, (String) call.argument("text"));
                                 startActivity(Intent.createChooser(i, "Export backup"));
                                 result.success(null);

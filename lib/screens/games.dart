@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 
 import '../store.dart';
 import '../ui.dart';
+import '../widgets.dart';
 
 class GameHub extends StatelessWidget {
   const GameHub({super.key});
@@ -13,36 +14,35 @@ class GameHub extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Store.I;
-    Widget card(String e, String t, String d, String best, Widget page) => Box(
+    Widget card(IconData e, String t, String d, String best, Widget page) => Box(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
           child: Row(children: [
-            Text(e, style: const TextStyle(fontSize: 34)),
+            IconBadge(e, size: 48),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: C.text)),
+                Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: C.text)),
                 const SizedBox(height: 2),
                 sub(d),
-                if (best.isNotEmpty) ...[const SizedBox(height: 4), Text(best, style: const TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w700))],
+                if (best.isNotEmpty) ...[const SizedBox(height: 4), Text(best, style: TextStyle(color: C.gold, fontSize: 12, fontWeight: FontWeight.w500))],
               ]),
             ),
-            const Icon(Icons.chevron_right, color: C.sub),
+            const CornerArrow(),
           ]),
         );
-    return Scaffold(
-      appBar: AppBar(title: const Text('Distraction games')),
+    return AppPage(title: 'Distraction games',
       body: ListenableBuilder(
         listenable: s,
         builder: (context, _) => ListView(padding: const EdgeInsets.all(18), children: [
           sub('Give your brain something else to chew on. Most urges are gone by the time you finish a game or two.'),
           const SizedBox(height: 16),
-          card('🧠', 'Memory Flip', 'Find all 8 pairs in as few moves as you can.',
+          card(Icons.grid_view_rounded, 'Memory Flip', 'Find all 8 pairs in as few moves as you can.',
               s.intv('bestMemory') > 0 ? 'Best: ${s.intv('bestMemory')} moves' : '', const MemoryGame()),
-          card('➗', 'Rapid Math', 'Answer as many sums as you can in 60 seconds.',
+          card(Icons.calculate_outlined, 'Rapid Math', 'Answer as many sums as you can in 60 seconds.',
               s.intv('bestMath') > 0 ? 'Best: ${s.intv('bestMath')} points' : '', const MathGame()),
-          card('⚡', 'Reaction Tap', 'Tap the dot the moment it appears. 10 rounds.',
+          card(Icons.bolt, 'Reaction Tap', 'Tap the dot the moment it appears. 10 rounds.',
               s.intv('bestReaction') > 0 ? 'Best average: ${s.intv('bestReaction')} ms' : '', const ReactionGame()),
-          card('🛸', 'Survival Dodge', 'Drag your ship and dodge the falling blocks.',
+          card(Icons.rocket_launch_outlined, 'Survival Dodge', 'Drag your ship and dodge the falling blocks.',
               s.intv('bestDodge') > 0 ? 'Best: ${(s.intv('bestDodge') / 10).toStringAsFixed(1)} s' : '', const DodgeGame()),
         ]),
       ),
@@ -58,7 +58,7 @@ Future<void> _saveBest(String k, int v, {bool lowerIsBetter = false}) async {
 Widget _resultBar(BuildContext context, String text, VoidCallback again) => Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Column(children: [
-        Text(text, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.gold)),
+        Text(text, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: C.gold)),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(child: Btn('Play again', onTap: again)),
@@ -128,14 +128,14 @@ class _MemoryGameState extends State<MemoryGame> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Memory Flip')),
+    return AppPage(title: 'Memory Flip',
       body: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(children: [
-          Text('Moves: $moves   ·   Pairs: $pairs/8', style: const TextStyle(color: C.sub, fontWeight: FontWeight.w600)),
+          Text('Moves: $moves   ·   Pairs: $pairs/8', style: TextStyle(color: C.sub, fontWeight: FontWeight.w600)),
           const SizedBox(height: 14),
           GridView.count(
+            padding: EdgeInsets.zero,
             crossAxisCount: 4,
             shrinkWrap: true,
             mainAxisSpacing: 8,
@@ -149,7 +149,7 @@ class _MemoryGameState extends State<MemoryGame> {
                     duration: const Duration(milliseconds: 200),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: matched[i] ? const Color(0xFF1D5C50) : open[i] ? C.accent : C.card2,
+                      color: matched[i] ? C.mint.withValues(alpha: .25) : open[i] ? C.accent : C.card2,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Text(open[i] || matched[i] ? deck[i] : '?', style: TextStyle(fontSize: 30, color: open[i] ? null : C.sub)),
@@ -177,7 +177,7 @@ class _MathGameState extends State<MathGame> {
   String q = '';
   List<int> opts = [];
   Timer? t;
-  Color flash = C.text;
+  Color? flash;
 
   @override
   void initState() {
@@ -235,21 +235,21 @@ class _MathGameState extends State<MathGame> {
   @override
   Widget build(BuildContext context) {
     final over = left <= 0;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Rapid Math')),
+    return AppPage(title: 'Rapid Math',
       body: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(children: [
           Row(children: [
-            Text('⏱ ${max(0, left)}s', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w800, fontSize: 16)),
+            Text('⏱ ${max(0, left)}s', style: TextStyle(color: C.gold, fontWeight: FontWeight.w500, fontSize: 16)),
             const Spacer(),
-            Text('Score: $score', style: const TextStyle(color: C.mint, fontWeight: FontWeight.w800, fontSize: 16)),
+            Text('Score: $score', style: TextStyle(color: C.mint, fontWeight: FontWeight.w500, fontSize: 16)),
           ]),
           const SizedBox(height: 40),
-          Text(over ? 'Time!' : q, style: TextStyle(fontSize: 52, fontWeight: FontWeight.w900, color: flash)),
+          Text(over ? 'Time!' : q, style: TextStyle(fontSize: 60, fontWeight: FontWeight.w300, color: flash ?? C.text)),
           const SizedBox(height: 40),
           if (!over)
             GridView.count(
+              padding: EdgeInsets.zero,
               crossAxisCount: 2,
               shrinkWrap: true,
               mainAxisSpacing: 10,
@@ -329,12 +329,11 @@ class _ReactionGameState extends State<ReactionGame> {
   @override
   Widget build(BuildContext context) {
     final done = times.length >= 10;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Reaction Tap')),
+    return AppPage(title: 'Reaction Tap',
       body: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(children: [
-          Text(info, style: const TextStyle(color: C.sub, fontWeight: FontWeight.w600)),
+          Text(info, style: TextStyle(color: C.sub, fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           Expanded(
             child: LayoutBuilder(builder: (c, box) {
@@ -352,7 +351,7 @@ class _ReactionGameState extends State<ReactionGame> {
                       top: dot!.dy,
                       child: GestureDetector(
                         onTapDown: (_) => _hit(),
-                        child: Container(width: 70, height: 70, decoration: const BoxDecoration(shape: BoxShape.circle, color: C.mint)),
+                        child: Container(width: 70, height: 70, decoration: BoxDecoration(shape: BoxShape.circle, color: C.mint)),
                       ),
                     ),
                 ]),
@@ -447,12 +446,11 @@ class _DodgeGameState extends State<DodgeGame> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final secs = alive.inMilliseconds / 1000;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Survival Dodge')),
+    return AppPage(title: 'Survival Dodge',
       body: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(children: [
-          Text('Survived: ${secs.toStringAsFixed(1)} s', style: const TextStyle(color: C.gold, fontWeight: FontWeight.w800, fontSize: 16)),
+          Text('Survived: ${secs.toStringAsFixed(1)} s', style: TextStyle(color: C.gold, fontWeight: FontWeight.w500, fontSize: 16)),
           const SizedBox(height: 12),
           Expanded(
             child: LayoutBuilder(builder: (c, box) {
@@ -472,7 +470,7 @@ class _DodgeGameState extends State<DodgeGame> with SingleTickerProviderStateMix
                             padding: const EdgeInsets.all(30),
                             child: Column(mainAxisSize: MainAxisSize.min, children: [
                               Text(over ? 'Hit! ${secs.toStringAsFixed(1)} s' : 'Drag to move your ship',
-                                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.text)),
+                                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: C.text)),
                               const SizedBox(height: 14),
                               Btn(over ? 'Play again' : 'Start', onTap: () => setState(_start)),
                             ]),

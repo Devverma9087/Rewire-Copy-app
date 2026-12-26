@@ -23,8 +23,8 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
   late final TextEditingController custom;
 
   static const backgrounds = [
-    [Color(0xFF1B1446), Color(0xFF0B2B33)],
-    [Color(0xFF0E1222), Color(0xFF2B1C3D)],
+    [Color(0xFF0B0E0C), Color(0xFF14532D)],
+    [Color(0xFF3A3215), Color(0xFF14432A)],
     [Color(0xFF0F2027), Color(0xFF2C5364)],
     [Color(0xFF232526), Color(0xFF414345)],
     [Color(0xFF3A1C71), Color(0xFFD76D77)],
@@ -60,8 +60,7 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
   Widget build(BuildContext context) {
     final t = texts[quote % texts.length];
     final screen = MediaQuery.of(context).size;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Wallpaper maker')),
+    return AppPage(title: 'Wallpaper maker',
       body: ListView(padding: const EdgeInsets.all(18), children: [
         Center(
           child: ClipRRect(
@@ -79,13 +78,13 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     const Spacer(flex: 3),
                     if (showStreak) ...[
-                      Text('${Store.I.streakDays}', style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w900, color: Colors.white, height: 1)),
-                      const Text('DAYS STRONG', style: TextStyle(fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w800, color: Colors.white70)),
+                      Text('${Store.I.streakDays}', style: const TextStyle(fontSize: 60, fontWeight: FontWeight.w300, color: Colors.white, height: 1)),
+                      const Text('days clean', style: TextStyle(fontSize: 11, color: Colors.white70)),
                       const SizedBox(height: 18),
                     ],
-                    Text(t, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w700, color: Colors.white)),
+                    Text(t, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.4, fontWeight: FontWeight.w500, color: Colors.white)),
                     const Spacer(flex: 2),
-                    const Text('⛰  steadfast', style: TextStyle(fontSize: 9, letterSpacing: 1.5, color: Colors.white38)),
+                    const Text('rewire', style: TextStyle(fontSize: 9, letterSpacing: 1.5, color: Colors.white38)),
                   ]),
                 ),
               ),
@@ -116,8 +115,8 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
         const SizedBox(height: 14),
         Row(children: [
           Expanded(child: label('Text')),
-          IconButton(onPressed: () => setState(() => quote = (quote - 1 + texts.length) % texts.length), icon: const Icon(Icons.chevron_left, color: C.sub)),
-          IconButton(onPressed: () => setState(() => quote++), icon: const Icon(Icons.chevron_right, color: C.sub)),
+          IconButton(onPressed: () => setState(() => quote = (quote - 1 + texts.length) % texts.length), icon: Icon(Icons.chevron_left, color: C.sub)),
+          IconButton(onPressed: () => setState(() => quote++), icon: Icon(Icons.chevron_right, color: C.sub)),
         ]),
         TextField(
           controller: custom,

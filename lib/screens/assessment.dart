@@ -4,6 +4,7 @@ import '../content.dart';
 import '../native.dart';
 import '../store.dart';
 import '../ui.dart';
+import '../widgets.dart';
 
 /// Welcome -> questions -> report -> streak start -> reminders. Also used later to retake the assessment.
 class AssessmentFlow extends StatefulWidget {
@@ -84,12 +85,21 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
     } else {
       body = _reminders();
     }
+    final content = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      child: KeyedSubtree(key: ValueKey(page), child: body),
+    );
+    if (!widget.onboarding) return AppPage(title: 'Self-assessment', body: content);
     return Scaffold(
-      appBar: widget.onboarding ? null : AppBar(title: const Text('Self-assessment')),
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
-          child: KeyedSubtree(key: ValueKey(page), child: body),
+      body: Backdrop(
+        child: SafeArea(
+          child: Column(children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 10, 18, 0),
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [ThemeButton()]),
+            ),
+            Expanded(child: content),
+          ]),
         ),
       ),
     );
@@ -108,31 +118,26 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
   Widget _welcome() {
     return _frame([
       const SizedBox(height: 30),
-      Center(
-        child: Container(
-          width: 96,
-          height: 96,
-          decoration: BoxDecoration(gradient: const LinearGradient(colors: [C.accent, C.mint]), borderRadius: BorderRadius.circular(28)),
-          child: const Center(child: Text('⛰️', style: TextStyle(fontSize: 46))),
-        ),
+      const Center(
+        child: RewireLogo(size: 96),
       ),
       const SizedBox(height: 26),
-      Center(child: h1('Welcome to Steadfast')),
+      Center(child: h1('Welcome to Rewire')),
       const SizedBox(height: 10),
       sub('Your private companion for quitting porn and taking your life back. Everything stays on this phone.', align: TextAlign.center, size: 15),
       const SizedBox(height: 30),
       for (final f in [
-        ['⏱️', 'Track your streak to the second'],
-        ['🆘', 'Panic button for tough moments'],
-        ['🗺️', 'A 30-day plan built around you'],
-        ['🛡️', 'Block adult sites on your whole phone'],
+        [Icons.timer_outlined, 'Track your streak to the second'],
+        [Icons.sos, 'Panic button for tough moments'],
+        [Icons.checklist, 'A 30-day plan built around you'],
+        [Icons.shield_outlined, 'Block adult sites on your whole phone'],
       ])
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Row(children: [
-            Text(f[0], style: const TextStyle(fontSize: 22)),
+            IconBadge(f[0] as IconData),
             const SizedBox(width: 14),
-            Expanded(child: Text(f[1], style: const TextStyle(fontSize: 15.5, color: C.text))),
+            Expanded(child: Text(f[1] as String, style: TextStyle(fontSize: 15.5, color: C.text))),
           ]),
         ),
       const SizedBox(height: 10),
@@ -144,17 +149,17 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
     final q = assessment[i];
     return _frame([
       Row(children: [
-        if (i > 0 || !widget.onboarding)
+        if (i > 0)
           IconButton(
-            onPressed: () => i > 0 ? setState(() => page--) : Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back, color: C.sub),
+            onPressed: () => setState(() => page--),
+            icon: Icon(Icons.arrow_back, color: C.sub),
           ),
-        Expanded(child: ProgressLine((i + 1) / n, color: C.accent, height: 6)),
+        Expanded(child: ProgressLine((i + 1) / n)),
         const SizedBox(width: 12),
-        Text('${i + 1}/$n', style: const TextStyle(color: C.sub, fontWeight: FontWeight.w700)),
+        Text('${i + 1}/$n', style: TextStyle(color: C.sub, fontWeight: FontWeight.w500)),
       ]),
       const SizedBox(height: 30),
-      Text(q.q, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: C.text, height: 1.3)),
+      Text(q.q, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w300, color: C.text, height: 1.3)),
       const SizedBox(height: 24),
       for (var o = 0; o < q.options.length; o++)
         Padding(
@@ -168,7 +173,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
                 if (mounted && page == i) setState(() => page++);
               });
             },
-            child: Text(q.options[o], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.text)),
+            child: Text(q.options[o], style: TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: answers[i] == o ? C.onAccent : C.text)),
           ),
         ),
     ]);
@@ -189,15 +194,15 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       const SizedBox(height: 10),
       label('Your assessment'),
       const SizedBox(height: 8),
-      Text('${lvl.name} dependency', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: color)),
+      Text('${lvl.name} dependency', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w400, color: color)),
       const SizedBox(height: 16),
       Row(children: [
-        Expanded(child: ProgressLine(pct, color: color, height: 12)),
+        Expanded(child: ProgressLine(pct, color: color, height: 24)),
         const SizedBox(width: 12),
-        Text('$score/24', style: const TextStyle(fontWeight: FontWeight.w800, color: C.text)),
+        Text('$score/24', style: TextStyle(fontWeight: FontWeight.w500, color: C.text)),
       ]),
       const SizedBox(height: 18),
-      Text(lvl.text, style: const TextStyle(fontSize: 15.5, height: 1.5, color: C.text)),
+      Text(lvl.text, style: TextStyle(fontSize: 15.5, height: 1.5, color: C.text)),
       const SizedBox(height: 22),
       Box(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -206,20 +211,20 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('→  ', style: TextStyle(color: C.mint, fontWeight: FontWeight.w800)),
-                Expanded(child: Text(f, style: const TextStyle(color: C.text, fontSize: 14.5, height: 1.35))),
+                Text('→  ', style: TextStyle(color: C.mint, fontWeight: FontWeight.w500)),
+                Expanded(child: Text(f, style: TextStyle(color: C.text, fontSize: 14.5, height: 1.35))),
               ]),
             ),
         ]),
       ),
       Box(
-        color: C.accent.withValues(alpha: .15),
+        color: C.mint.withValues(alpha: .12),
         child: Row(children: [
-          const Text('🎯', style: TextStyle(fontSize: 28)),
+          const IconBadge(Icons.flag_outlined),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Recommended goal: ${lvl.goal} days', style: const TextStyle(fontWeight: FontWeight.w800, color: C.text, fontSize: 16)),
+              Text('Recommended goal: ${lvl.goal} days', style: TextStyle(fontWeight: FontWeight.w500, color: C.text, fontSize: 16)),
               const SizedBox(height: 2),
               sub('Your 30-day plan is tuned to your trigger and danger time.'),
             ]),
@@ -247,7 +252,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
       Box(
         color: startNow ? C.accent : C.card,
         onTap: () => setState(() => startNow = true),
-        child: const Text('🚀  Starting right now', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.text)),
+        child: Text('Starting right now', style: TextStyle(fontSize: 16, color: startNow ? C.onAccent : C.text)),
       ),
       Box(
         color: !startNow ? C.accent : C.card,
@@ -262,8 +267,8 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
             picked = dt;
           });
         },
-        child: Text(startNow ? '📅  Pick a date' : '📅  ${fmtDate(picked.millisecondsSinceEpoch)}',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: C.text)),
+        child: Text(startNow ? 'Pick a date' : fmtDate(picked.millisecondsSinceEpoch),
+            style: TextStyle(fontSize: 16, color: startNow ? C.text : C.onAccent)),
       ),
     ], button: 'Continue', onTap: () => setState(() => page++));
   }
@@ -271,14 +276,14 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
   Widget _reminders() {
     return _frame([
       const SizedBox(height: 40),
-      const Center(child: Text('🔔', style: TextStyle(fontSize: 60))),
+      const Center(child: IconBadge(Icons.notifications_none, size: 84)),
       const SizedBox(height: 20),
-      Center(child: h1('Daily check-in reminder')),
+      Center(child: h1('Daily check-in')),
       const SizedBox(height: 10),
       sub('A gentle reminder each evening at 9 PM to check in. People who check in daily stay clean longer. You can change the time in More.',
           align: TextAlign.center, size: 15),
       const SizedBox(height: 30),
-      Btn('Turn on reminders', color: C.mint, fg: C.bg, onTap: () async {
+      Btn('Turn on reminders', color: C.mint, onTap: () async {
         s.suppressLockUntil = nowMs() + 30000;
         await Native.requestNotifications();
         await s.setFlag('remOn', true);
@@ -292,7 +297,7 @@ class _AssessmentFlowState extends State<AssessmentFlow> {
           await Native.scheduleReminder();
           await _finish();
         },
-        child: const Text('Not now', style: TextStyle(color: C.sub)),
+        child: Text('Not now', style: TextStyle(color: C.sub)),
       ),
     ]);
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -20,6 +21,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final s = Store.I;
   Timer? _t;
+  int view = 0; // 0 next badge, 1 goal, 2 best streak
 
   @override
   void initState() {
@@ -33,142 +35,161 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  void _push(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final hr = now.hour;
-    return ListView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 24), children: [
-      Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${dayNames[now.weekday - 1]}, ${now.day} ${monthNames[now.month - 1]}', style: const TextStyle(color: C.sub, fontSize: 13)),
-            const SizedBox(height: 2),
-            h1(hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'),
-          ]),
-        ),
-        _pledgeBadge(),
-      ]),
-      const SizedBox(height: 14),
-      _streakCard(),
+    final hr = DateTime.now().hour;
+    return ListView(padding: EdgeInsets.fromLTRB(18, 16, 18, navPad(context)), children: [
+      TopBar(hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening', subtitle: 'Here is your streak 🔥'),
+      const SizedBox(height: 22),
+      Segments(options: const ['Next badge', 'Goal', 'Best streak'], selected: view, onChanged: (i) => setState(() => view = i)),
+      const SizedBox(height: 18),
+      _gauge(),
+      const SizedBox(height: 18),
       _panicButton(),
-      Row(children: [
-        _tile(s.pledgedToday ? '✅' : '🤝', s.pledgedToday ? 'Pledged' : 'Pledge', () => pledgeSheet(context)),
-        _tile('📝', 'Check-in', () => checkinSheet(context)),
-        _tile('🌊', 'Log urge', () => urgeSheet(context)),
-        _tile('↺', 'Relapse', () => relapseSheet(context)),
+      const SizedBox(height: 18),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _action(s.pledgedToday ? Icons.check : Icons.handshake_outlined, s.pledgedToday ? 'Pledged' : 'Pledge', () => pledgeSheet(context), done: s.pledgedToday),
+        _action(Icons.edit_note, 'Check-in', () => checkinSheet(context)),
+        _action(Icons.waves, 'Log urge', () => urgeSheet(context)),
+        _action(Icons.restart_alt, 'Relapse', () => relapseSheet(context)),
       ]),
-      const SizedBox(height: 12),
+      const SizedBox(height: 18),
+      _stats(),
       _riskCard(),
-      _treeCard(),
       _planCard(),
+      _treeCard(),
       _reasonsCard(),
       Box(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          label("💬  Today's thought"),
+          label("Today's thought"),
           const SizedBox(height: 8),
-          Text(quotes[dayKey(nowMs()) % quotes.length], style: const TextStyle(fontSize: 16.5, height: 1.4, color: C.text)),
+          Text(quotes[dayKey(nowMs()) % quotes.length], style: TextStyle(fontSize: 19, height: 1.4, fontWeight: FontWeight.w300, color: C.text)),
         ]),
       ),
     ]);
   }
 
-  Widget _pledgeBadge() {
-    return GestureDetector(
-      onTap: () => pledgeSheet(context),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(color: s.pledgedToday ? C.mint.withValues(alpha: .15) : C.card, borderRadius: BorderRadius.circular(20)),
-        child: Text(s.pledgedToday ? '✓ Pledged' : '🔥 ${s.streakDays}d',
-            style: TextStyle(fontWeight: FontWeight.w700, color: s.pledgedToday ? C.mint : C.gold)),
-      ),
-    );
-  }
-
-  Widget _streakCard() {
+  // ------------------------------------------------------------ gauge
+  Widget _gauge() {
     final ms = s.streakMs, days = ms ~/ kDay;
     final h = (ms % kDay) ~/ kHour, m = (ms % kHour) ~/ 60000, sec = (ms % 60000) ~/ 1000;
-    int prev = 0, idx = -1;
-    for (var i = 0; i < milestones.length; i++) {
-      if (milestones[i] > days) {
-        idx = i;
-        break;
+    final idx = milestones.indexWhere((x) => x > days);
+    final prev = idx <= 0 ? 0 : milestones[idx - 1];
+
+    int from = 0, to;
+    String caption;
+    if (view == 0) {
+      if (idx < 0) {
+        to = milestones.last;
+        caption = 'Every badge unlocked. Legend.';
+      } else {
+        from = prev;
+        to = milestones[idx];
+        caption = '${milestoneIcons[idx]} ${milestoneNames[idx]} in ${fmtDur(to * kDay - ms)}';
       }
-      prev = milestones[i];
+    } else if (view == 1) {
+      to = s.goal;
+      caption = ms >= to * kDay ? 'Goal reached. Set a bigger one in More.' : '${fmtDur(to * kDay - ms)} left to your $to-day goal';
+    } else {
+      final best = s.bestMs;
+      to = max(1, (best / kDay).ceil());
+      caption = ms >= best ? 'This is your best streak so far' : '${fmtDur(best - ms)} left to beat your best';
     }
-    final next = idx < 0 ? null : milestones[idx];
-    final prog = next == null ? 1.0 : (ms - prev * kDay) / ((next - prev) * kDay);
-    final g = (ms / (s.goal * kDay)).clamp(0.0, 1.0);
-    return Box(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
-      child: Column(children: [
-        SizedBox(
-          height: 240,
-          child: Stack(alignment: Alignment.center, children: [
-            Positioned.fill(child: CustomPaint(painter: RingPainter(prog))),
-            Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('$days', style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w900, height: 1, color: C.text)),
-              Text(days == 1 ? 'DAY CLEAN' : 'DAYS CLEAN', style: const TextStyle(color: C.sub, fontWeight: FontWeight.w700, letterSpacing: 1.5, fontSize: 12)),
-              const SizedBox(height: 10),
-              Text('${two(h)}h  ${two(m)}m  ${two(sec)}s',
-                  style: const TextStyle(color: C.mint, fontSize: 16, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
-            ]),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        Text(next == null ? 'Every badge unlocked. Legend.' : 'Next badge: ${milestoneIcons[idx]} ${milestoneNames[idx]} · in ${fmtDur(next * kDay - ms)}',
-            style: const TextStyle(color: C.sub, fontSize: 13.5)),
-        const SizedBox(height: 14),
-        Row(children: [
-          label('Goal: ${s.goal} days'),
-          const Spacer(),
-          Text('${(g * 100).toStringAsFixed(1)}%', style: const TextStyle(color: C.mint, fontWeight: FontWeight.w700, fontSize: 12.5)),
+    final prog = view == 2 ? ms / max(1, s.bestMs) : (ms - from * kDay) / ((to - from) * kDay);
+    final span = to - from;
+    final labels = [for (var i = 0; i <= 4; i++) (i == 0 || i == 4 || span >= 4) ? '${(from + span * i / 4).round()}' : ''];
+
+    return Column(children: [
+      GaugeArc(
+        value: prog.clamp(0.0, 1.0).toDouble(),
+        labels: labels,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('$days', style: TextStyle(fontSize: 66, fontWeight: FontWeight.w300, height: 1, letterSpacing: -2, color: C.text)),
+          const SizedBox(height: 4),
+          Text(days == 1 ? 'day clean' : 'days clean', style: TextStyle(color: C.sub, fontSize: 13)),
         ]),
-        const SizedBox(height: 6),
-        ProgressLine(g),
-      ]),
-    );
+      ),
+      const SizedBox(height: 12),
+      Text('${two(h)}h  ${two(m)}m  ${two(sec)}s',
+          style: TextStyle(color: C.text, fontSize: 17, fontWeight: FontWeight.w400, fontFeatures: const [FontFeature.tabularFigures()])),
+      const SizedBox(height: 4),
+      sub(caption, align: TextAlign.center),
+    ]);
   }
 
-  Widget _panicButton() {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [C.danger, Color(0xFFFF8A4C)]),
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [BoxShadow(color: C.danger.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, 6))],
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(22),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PanicScreen())),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
-              child: Center(child: Text('🆘   PANIC BUTTON', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1.2, color: Colors.white))),
-            ),
+  Widget _panicButton() => Material(
+        color: C.accent,
+        borderRadius: BorderRadius.circular(24),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: () => _push(const PanicScreen()),
+          child: Padding(
+            padding: const EdgeInsets.all(9),
+            child: Row(children: [
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: const Color(0xFFD9474B), borderRadius: BorderRadius.circular(17)),
+                child: const Text('SOS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14)),
+              ),
+              Expanded(
+                child: Text('Panic button', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: C.onAccent)),
+              ),
+              SizedBox(width: 48, child: Icon(Icons.arrow_forward, size: 20, color: C.onAccent)),
+            ]),
           ),
         ),
-      ),
-    );
-  }
+      );
 
-  Widget _tile(String e, String t, VoidCallback onTap) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Box(
-          margin: EdgeInsets.zero,
-          padding: const EdgeInsets.symmetric(vertical: 14),
+  Widget _action(IconData ic, String t, VoidCallback onTap, {bool done = false}) => Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
           onTap: onTap,
-          child: Column(children: [
-            Text(e, style: const TextStyle(fontSize: 22, color: C.text)),
-            const SizedBox(height: 4),
-            Text(t, style: const TextStyle(fontSize: 12, color: C.sub, fontWeight: FontWeight.w700)),
-          ]),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: done ? C.mint : C.card, border: Border.all(color: done ? C.mint : C.line)),
+                child: Icon(ic, size: 23, color: done ? C.onColor : C.text),
+              ),
+              const SizedBox(height: 7),
+              Text(t, style: TextStyle(fontSize: 12.5, color: C.text)),
+            ]),
+          ),
         ),
+      );
+
+  // ------------------------------------------------------------ stat cards
+  Widget _stats() {
+    final map = s.statusMap();
+    final clean = map.cleanInLast(30);
+    final urges = s.list('urges');
+    final won = urges.where((u) => u['resisted'] == true).length;
+    final pct = urges.isEmpty ? 0 : (won * 100 / urges.length).round();
+    final done = s.planDoneCount;
+    final atBest = s.streakMs >= s.bestMs;
+    return Column(children: [
+      StatPair(
+        StatCard('Clean days', '$clean', 'Out of the last 30 days',
+            pill: clean >= 24 ? 'Strong' : clean >= 12 ? 'Building' : 'Early days', color: clean >= 24 ? C.mint : clean >= 12 ? C.warn : null,
+            onTap: () => shellTab.value = 1),
+        StatCard('Urges beaten', urges.isEmpty ? '0' : '$pct%', urges.isEmpty ? 'Log urges to see your rate' : '$won of ${urges.length} urges resisted',
+            pill: urges.isEmpty ? null : pct >= 70 ? 'Strong' : pct >= 40 ? 'Building' : 'Needs care',
+            color: pct >= 70 ? C.mint : pct >= 40 ? C.warn : C.danger,
+            onTap: () => shellTab.value = 2),
       ),
-    );
+      StatPair(
+        StatCard('Best streak', '${s.bestMs ~/ kDay}d', atBest ? 'You are setting it right now' : 'Your longest run so far',
+            pill: atBest ? 'Record' : null, color: C.mint, onTap: () => shellTab.value = 1),
+        StatCard('Recovery plan', '$done/30', 'Daily tasks finished',
+            pill: 'Day ${s.planDay.clamp(1, 30)}', onTap: () => _push(const PlanScreen())),
+      ),
+    ]);
   }
 
   Widget _riskCard() {
@@ -182,13 +203,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (DateTime.now().hour ~/ 6 != hi) return const SizedBox();
     return Box(
       color: C.warn.withValues(alpha: .12),
-      child: Row(children: [
-        const Text('⚠️', style: TextStyle(fontSize: 26)),
-        const SizedBox(width: 12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        IconBadge(Icons.schedule, color: C.warn),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('High-risk time', style: TextStyle(fontWeight: FontWeight.w800, color: C.warn)),
-            const SizedBox(height: 2),
+            h2('High-risk time'),
+            const SizedBox(height: 3),
             sub('Most of your urges happen around this time. Stay busy, keep your phone away, and use the panic button early.'),
           ]),
         ),
@@ -199,11 +220,13 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _treeCard() {
     final d = s.streakDays;
     return Box(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TreeScreen())),
+      onTap: () => _push(const TreeScreen()),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: h2('Your tree')),
-          Text('Level ${TreePainter.levelFor(d)}  ›', style: const TextStyle(color: C.mint, fontWeight: FontWeight.w700)),
+          Pill('Level ${TreePainter.levelFor(d)}', C.mint),
+          const SizedBox(width: 10),
+          const CornerArrow(),
         ]),
         const SizedBox(height: 4),
         sub(treeCaption(d)),
@@ -216,9 +239,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final d = s.planDay;
     if (d > 30) {
       return Box(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlanScreen())),
+        onTap: () => _push(const PlanScreen()),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           h2('30-day plan complete 🎉'),
+          const SizedBox(height: 4),
           sub('Restart it any time from the plan screen.'),
         ]),
       );
@@ -226,20 +250,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final item = s.plan[d - 1];
     final done = s.planDone(d);
     return Box(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlanScreen())),
+      onTap: () => _push(const PlanScreen()),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        label('Today · Day $d of 30', color: C.accent),
-        const SizedBox(height: 6),
-        Text(item[0], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: C.text)),
+        Row(children: [Expanded(child: label("Today's task, day $d of 30")), const CornerArrow()]),
         const SizedBox(height: 4),
+        Text(item[0], style: TextStyle(fontSize: 21, fontWeight: FontWeight.w400, color: C.text)),
+        const SizedBox(height: 6),
         sub(item[1]),
-        const SizedBox(height: 12),
-        Row(children: [
-          Btn(done ? '✓ Done' : 'Mark as done', small: true, color: done ? C.mint : C.card2, fg: done ? C.bg : C.text,
-              onTap: () => s.togglePlan(d)),
-          const Spacer(),
-          const Text('Full plan ›', style: TextStyle(color: C.sub, fontWeight: FontWeight.w600)),
-        ]),
+        const SizedBox(height: 16),
+        ProgressLine(s.planDoneCount / 30),
+        const SizedBox(height: 16),
+        Btn(done ? 'Done' : 'Mark as done', small: true, icon: done ? Icons.check : null, color: done ? C.mint : C.accent, onTap: () => s.togglePlan(d)),
       ]),
     );
   }
@@ -250,7 +271,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: h2("Why I'm quitting")),
-          Btn('+ Add', small: true, onTap: () async {
+          CircleBtn(Icons.add, size: 38, tip: 'Add a reason', onTap: () async {
             final t = await promptText(context, 'Add a reason', hint: 'e.g. To be present with the people I love');
             if (t != null && t.isNotEmpty) await s.saveStrings('reasons', s.strings('reasons')..add(t));
           }),
@@ -263,11 +284,13 @@ class _HomeScreenState extends State<HomeScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Row(children: [
-              const Text('•  ', style: TextStyle(color: C.mint, fontSize: 16)),
-              Expanded(child: Text(rs[i], style: const TextStyle(fontSize: 15, color: C.text))),
-              GestureDetector(
-                onTap: () => s.saveStrings('reasons', s.strings('reasons')..removeAt(i)),
-                child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.close, size: 18, color: C.sub)),
+              const CheckDot(size: 24),
+              const SizedBox(width: 12),
+              Expanded(child: Text(rs[i], style: TextStyle(fontSize: 15, height: 1.35, color: C.text))),
+              IconButton(
+                tooltip: 'Remove',
+                onPressed: () => s.saveStrings('reasons', s.strings('reasons')..removeAt(i)),
+                icon: Icon(Icons.close, size: 18, color: C.sub),
               ),
             ]),
           ),

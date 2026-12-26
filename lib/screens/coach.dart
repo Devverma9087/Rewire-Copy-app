@@ -24,7 +24,7 @@ class _CoachScreenState extends State<CoachScreen> {
   String _system() {
     final reasons = s.strings('reasons');
     final trig = s.triggerCounts().entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    return 'You are Steadfast Coach, a warm, direct and non-judgmental recovery coach inside a personal app that helps the user quit porn. '
+    return 'You are Rewire Coach, a warm, direct and non-judgmental recovery coach inside a personal app that helps the user quit porn. '
         'Help them get through urges, understand triggers, recover from relapses without shame, and build a better routine. '
         'Keep replies short and practical (usually under 120 words), like a supportive friend texting back. '
         'Never shame the user. Never produce sexual content. If they mention self-harm or feeling unsafe, gently encourage contacting '
@@ -123,7 +123,7 @@ class _CoachScreenState extends State<CoachScreen> {
             TextField(controller: ctl, obscureText: true, decoration: const InputDecoration(hintText: 'sk-ant-...')),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel', style: TextStyle(color: C.sub))),
+            TextButton(onPressed: () => Navigator.pop(c), child: Text('Cancel', style: TextStyle(color: C.sub))),
             TextButton(onPressed: () => Navigator.pop(c, ctl.text.trim()), child: const Text('Save')),
           ],
         );
@@ -137,28 +137,26 @@ class _CoachScreenState extends State<CoachScreen> {
     final h = history;
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(18, 14, 8, 6),
-        child: Row(children: [
-          Expanded(child: h1('Coach')),
-          IconButton(tooltip: 'API key', onPressed: _askKey, icon: const Icon(Icons.key_outlined, color: C.sub)),
-          IconButton(
-            tooltip: 'Clear chat',
-            onPressed: h.isEmpty
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+        child: TopBar('Coach', actions: [
+          CircleBtn(Icons.key_outlined, tip: 'API key', onTap: _askKey),
+          CircleBtn(
+            Icons.delete_outline,
+            tip: 'Clear chat',
+            onTap: h.isEmpty
                 ? null
                 : () async {
                     if (await confirm(context, 'Clear the conversation?', 'All coach messages will be deleted from this phone.', ok: 'Clear')) {
                       await s.saveList('chat', []);
                     }
                   },
-            icon: const Icon(Icons.delete_outline, color: C.sub),
           ),
         ]),
       ),
       Expanded(
         child: h.isEmpty
-            ? ListView(padding: const EdgeInsets.all(22), children: [
-                const SizedBox(height: 20),
-                const Center(child: Text('🤖', style: TextStyle(fontSize: 54))),
+            ? ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 12), children: [
+                const Center(child: IconBadge(Icons.forum_outlined, size: 76)),
                 const SizedBox(height: 12),
                 Center(child: h2('Your AI recovery coach')),
                 const SizedBox(height: 8),
@@ -177,7 +175,7 @@ class _CoachScreenState extends State<CoachScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Box(margin: EdgeInsets.zero, padding: const EdgeInsets.all(14), onTap: () => _send(p),
-                        child: Text(p, style: const TextStyle(color: C.text, fontWeight: FontWeight.w600))),
+                        child: Text(p, style: TextStyle(color: C.text))),
                   ),
               ])
             : ListView.builder(
@@ -208,7 +206,7 @@ class _CoachScreenState extends State<CoachScreen> {
             IconButton.filled(
               onPressed: sending ? null : () => _send(),
               style: IconButton.styleFrom(backgroundColor: C.accent),
-              icon: const Icon(Icons.arrow_upward, color: Colors.white),
+              icon: Icon(Icons.arrow_upward, color: C.onAccent),
             ),
           ]),
         ),
@@ -233,15 +231,15 @@ class _Bubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: me ? C.accent : C.card,
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(me ? 18 : 4),
-            bottomRight: Radius.circular(me ? 4 : 18),
+            topLeft: const Radius.circular(22),
+            topRight: const Radius.circular(22),
+            bottomLeft: Radius.circular(me ? 22 : 6),
+            bottomRight: Radius.circular(me ? 6 : 22),
           ),
         ),
         child: Opacity(
           opacity: faded ? .6 : 1,
-          child: SelectableText(text, style: const TextStyle(fontSize: 15, height: 1.4, color: C.text)),
+          child: SelectableText(text, style: TextStyle(fontSize: 15, height: 1.4, color: me ? C.onAccent : C.text)),
         ),
       ),
     );

@@ -1,4 +1,4 @@
-"""Applies Steadfast's changes to the Android project that `flutter create` generated."""
+"""Applies Rewire's changes to the Android project that `flutter create` generated."""
 import re
 import shutil
 import sys

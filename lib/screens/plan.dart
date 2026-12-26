@@ -9,17 +9,17 @@ class PlanScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Store.I;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Recovery plan'), actions: [
-        TextButton(
-          onPressed: () async {
+    return AppPage(
+      title: 'Recovery plan',
+      trailing: CircleBtn(
+          Icons.restart_alt,
+          tip: 'Restart the plan',
+          onTap: () async {
             if (await confirm(context, 'Restart the plan?', 'Day 1 will be today and all ticks are cleared.', ok: 'Restart')) {
               await s.restartPlan();
             }
           },
-          child: const Text('Restart', style: TextStyle(color: C.sub)),
-        ),
-      ]),
+      ),
       body: ListenableBuilder(
         listenable: s,
         builder: (context, _) {
@@ -33,7 +33,7 @@ class PlanScreen extends StatelessWidget {
                   context: context,
                   builder: (c) => AlertDialog(
                     title: const Text('Plan complete! 🎉'),
-                    content: const Text('You finished all 30 days of the plan. That takes real commitment. Set a bigger goal and keep going.',
+                    content: Text('You finished all 30 days of the plan. That takes real commitment. Set a bigger goal and keep going.',
                         style: TextStyle(color: C.sub, height: 1.4)),
                     actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Thanks'))],
                   ),
@@ -43,13 +43,12 @@ class PlanScreen extends StatelessWidget {
           }
           return ListView(padding: const EdgeInsets.all(18), children: [
             Box(
-              gradient: const LinearGradient(colors: [Color(0xFF3A2C8A), Color(0xFF1B3444)]),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                label(day <= 30 ? 'Day $day of 30' : 'Plan finished', color: const Color(0xFFC9BEFF)),
+                label(day <= 30 ? 'Day $day of 30' : 'Plan finished'),
                 const SizedBox(height: 6),
-                Text('$done of 30 tasks done', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.text)),
+                Text('$done of 30 tasks done', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500, color: C.text)),
                 const SizedBox(height: 12),
-                ProgressLine(done / 30, color: C.mint),
+                ProgressLine(done / 30, height: 24),
                 const SizedBox(height: 10),
                 sub('Personalised from your assessment: top trigger ${s.str('mainTrigger', 'Boredom').toLowerCase()}, '
                     'danger time ${s.str('riskTime', 'late night').toLowerCase()}. Tap a day to tick it off.'),
@@ -75,7 +74,7 @@ class _DayRow extends StatelessWidget {
     final locked = d > today;
     final isToday = d == today;
     return Box(
-      color: isToday ? C.card2 : C.card,
+      color: C.card,
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
       onTap: locked ? null : () => Store.I.togglePlan(d),
@@ -86,15 +85,16 @@ class _DayRow extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: done ? C.mint : isToday ? C.accent : C.dim,
+            color: done ? C.mint : isToday ? C.accent : C.card2,
           ),
-          child: Text(done ? '✓' : locked ? '🔒' : '$d',
-              style: TextStyle(fontWeight: FontWeight.w800, color: done ? C.bg : C.text, fontSize: locked ? 13 : 14)),
+          child: done || locked
+              ? Icon(done ? Icons.check : Icons.lock_outline, size: done ? 19 : 15, color: done ? C.onColor : C.sub)
+              : Text('$d', style: TextStyle(fontWeight: FontWeight.w500, color: isToday ? C.onAccent : C.text, fontSize: 14)),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Day $d · ${item[0]}', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: locked ? C.sub : C.text)),
+            Text('Day $d · ${item[0]}', style: TextStyle(fontWeight: FontWeight.w500, fontSize: 15, color: locked ? C.sub : C.text)),
             if (!locked) ...[const SizedBox(height: 4), sub(item[1])],
           ]),
         ),

@@ -225,7 +225,9 @@ class Store extends ChangeNotifier {
   }
 
   Future<void> resetAll() async {
+    final theme = str('theme', 'system');
     await p.clear();
+    await p.setString('theme', theme);
     await init();
     Native.refreshWidget();
     Native.scheduleReminder();
@@ -244,13 +246,25 @@ class StatusMap {
       iv.add([(o['start'] as num).toInt(), (o['t'] as num).toInt()]);
       rel.add(dayStart((o['t'] as num).toInt()));
     }
-    iv.add([s.streakStart, 1 << 62]);
+    iv.add([s.streakStart, 8640000000000000]);
     for (final o in s.list('checkins')) {
       final d = (o['day'] as num).toInt();
       final c = o['clean'] != false;
       chk[d] = (chk[d] ?? true) && c;
     }
   }
+
+  /// How many of the last [days] days (today included) were clean.
+  int cleanInLast(int days) {
+    final d = DateTime.fromMillisecondsSinceEpoch(n);
+    var c = 0;
+    for (var i = 0; i < days; i++) {
+      if (get(DateTime(d.year, d.month, d.day - i).millisecondsSinceEpoch) == DayStatus.clean) c++;
+    }
+    return c;
+  }
+
+  int get firstYear => DateTime.fromMillisecondsSinceEpoch(iv.map((v) => v[0]).reduce(min)).year;
 
   DayStatus get(int ds) {
     if (ds > n) return DayStatus.future;

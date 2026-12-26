@@ -29,49 +29,58 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final rel = s.list('relapses'), urg = s.list('urges'), chk = s.list('checkins');
     final resisted = urg.where((u) => u['resisted'] == true).length;
     final map = s.statusMap();
-    final today = dayStart(nowMs());
-    var clean30 = 0;
-    for (var i = 0; i < 30; i++) {
-      final d = DateTime.fromMillisecondsSinceEpoch(today).subtract(Duration(days: i));
-      if (map.get(DateTime(d.year, d.month, d.day).millisecondsSinceEpoch) == DayStatus.clean) clean30++;
-    }
+    final clean30 = map.cleanInLast(30);
     final hoursSaved = (s.streakMs / kHour * (s.intv('dailyMinutes', 45) / 60 / 24)).round();
 
-    return ListView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 24), children: [
-      h1('Progress'),
-      const SizedBox(height: 14),
-      _grid([
-        _stat('🔥', 'Current streak', fmtDur(s.streakMs), C.mint),
-        _stat('🏆', 'Best streak', fmtDur(s.bestMs), C.gold),
-        _stat('↺', 'Relapses', '${rel.length}', C.danger),
-        _stat('💪', 'Urges resisted', '$resisted/${urg.length}', C.accent),
-        _stat('📅', 'Clean days (30d)', '$clean30/30', C.mint),
-        _stat('⏳', 'Hours won back', '~$hoursSaved h', C.text),
-      ]),
-      const SizedBox(height: 12),
+    return ListView(padding: EdgeInsets.fromLTRB(18, 16, 18, navPad(context)), children: [
+      const TopBar('Progress'),
+      const SizedBox(height: 18),
+      StatPair(
+        StatCard('Current streak', fmtDur(s.streakMs), 'Since your last relapse'),
+        StatCard('Best streak', fmtDur(s.bestMs), 'Your longest run'),
+      ),
+      StatPair(
+        StatCard('Relapses', '${rel.length}', 'Logged so far'),
+        StatCard('Hours won back', '~$hoursSaved', 'During this streak'),
+      ),
+      Box(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          h2('Clean history'),
+          const SizedBox(height: 4),
+          sub('$clean30 of the last 30 days clean.'),
+          const SizedBox(height: 16),
+          MonthHistory(map: map, firstYear: map.firstYear),
+        ]),
+      ),
+      _urgeRing(resisted, urg.length),
       Box(
         child: Column(children: [
           Row(children: [
-            IconButton(
-              onPressed: () => setState(() {
+            CircleBtn(
+              Icons.chevron_left,
+              size: 40,
+              tip: 'Previous month',
+              onTap: () => setState(() {
                 if (--month < 1) {
                   month = 12;
                   year--;
                 }
               }),
-              icon: const Icon(Icons.chevron_left, color: C.sub),
             ),
             Expanded(child: Center(child: h2('${monthNames[month - 1]} $year'))),
-            IconButton(
-              onPressed: () => setState(() {
+            CircleBtn(
+              Icons.chevron_right,
+              size: 40,
+              tip: 'Next month',
+              onTap: () => setState(() {
                 if (++month > 12) {
                   month = 1;
                   year++;
                 }
               }),
-              icon: const Icon(Icons.chevron_right, color: C.sub),
             ),
           ]),
+          const SizedBox(height: 10),
           MonthGrid(year: year, month: month, map: map),
           const SizedBox(height: 8),
           const Legend(),
@@ -91,27 +100,24 @@ class _ProgressScreenState extends State<ProgressScreen> {
     ]);
   }
 
-  Widget _grid(List<Widget> items) {
-    return Column(children: [
-      for (var i = 0; i < items.length; i += 2)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Row(children: [
-            Expanded(child: items[i]),
-            const SizedBox(width: 10),
-            Expanded(child: i + 1 < items.length ? items[i + 1] : const SizedBox()),
-          ]),
-        ),
-    ]);
-  }
-
-  Widget _stat(String e, String l, String v, Color c) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(18)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('$e  $l', style: const TextStyle(color: C.sub, fontSize: 12, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          Text(v, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: c)),
+  Widget _urgeRing(int won, int total) => Box(
+        child: Row(children: [
+          TickRing(
+            value: total == 0 ? 0 : won / total,
+            size: 132,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(total == 0 ? '0' : '${(won * 100 / total).round()}%', style: TextStyle(fontSize: 26, color: C.text)),
+              sub('$won of $total', size: 12),
+            ]),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              h2('Urges beaten'),
+              const SizedBox(height: 6),
+              sub(total == 0 ? 'Log urges when they hit, even the ones you beat.' : 'Most urges fade within 10 to 20 minutes. Every one you ride out counts.'),
+            ]),
+          ),
         ]),
       );
 
@@ -133,7 +139,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
               minY: 0,
               maxY: 10,
               gridData: FlGridData(show: true, drawVerticalLine: false, horizontalInterval: 2.5,
-                  getDrawingHorizontalLine: (_) => const FlLine(color: C.dim, strokeWidth: 1)),
+                  getDrawingHorizontalLine: (_) => FlLine(color: C.dim, strokeWidth: 1)),
               borderData: FlBorderData(show: false),
               titlesData: const FlTitlesData(
                 leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
@@ -161,7 +167,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             )),
           ),
           const SizedBox(height: 10),
-          const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             _Dot(C.mint, 'Mood'),
             SizedBox(width: 18),
             _Dot(C.danger, 'Urge level'),
@@ -183,10 +189,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Row(children: [
-              SizedBox(width: 105, child: Text(e.key, style: const TextStyle(color: C.text, fontSize: 13))),
-              Expanded(child: ProgressLine(e.value / maxV, color: C.accent)),
+              SizedBox(width: 105, child: Text(e.key, style: TextStyle(color: C.text, fontSize: 13))),
+              Expanded(child: ProgressLine(e.value / maxV, color: C.warn)),
               const SizedBox(width: 10),
-              Text('${e.value}', style: const TextStyle(color: C.sub, fontWeight: FontWeight.w700)),
+              Text('${e.value}', style: TextStyle(color: C.sub, fontWeight: FontWeight.w500)),
             ]),
           ),
       ]),
@@ -228,7 +234,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         h2('Insights'),
         for (final l in lines)
-          Padding(padding: const EdgeInsets.only(top: 10), child: Text(l, style: const TextStyle(color: C.text, fontSize: 14, height: 1.4))),
+          Padding(padding: const EdgeInsets.only(top: 10), child: Text(l, style: TextStyle(color: C.text, fontSize: 14, height: 1.4))),
       ]),
     );
   }
@@ -240,6 +246,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         h2('Badges'),
         const SizedBox(height: 10),
         GridView.count(
+          padding: EdgeInsets.zero,
           crossAxisCount: 3,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -252,17 +259,17 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 final on = best >= milestones[i] * kDay;
                 return Container(
                   decoration: BoxDecoration(
-                    color: on ? const Color(0xFF2D2560) : C.bg,
-                    borderRadius: BorderRadius.circular(16),
-                    border: on ? Border.all(color: C.accent.withValues(alpha: .6)) : null,
+                    color: on ? C.mint.withValues(alpha: .12) : C.card2,
+                    borderRadius: BorderRadius.circular(20),
+                    border: on ? Border.all(color: C.mint.withValues(alpha: .35)) : null,
                   ),
                   padding: const EdgeInsets.all(6),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Opacity(opacity: on ? 1 : .35, child: Text(on ? milestoneIcons[i] : '🔒', style: const TextStyle(fontSize: 26))),
                     const SizedBox(height: 4),
                     Text(milestoneNames[i], textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: on ? C.text : C.sub)),
-                    Text('${milestones[i]} ${milestones[i] == 1 ? 'day' : 'days'}', style: const TextStyle(fontSize: 11, color: C.sub)),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: on ? C.text : C.sub)),
+                    Text('${milestones[i]} ${milestones[i] == 1 ? 'day' : 'days'}', style: TextStyle(fontSize: 11, color: C.sub)),
                   ]),
                 );
               }),
@@ -281,6 +288,6 @@ class _Dot extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         Container(width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
         const SizedBox(width: 6),
-        Text(t, style: const TextStyle(color: C.sub, fontSize: 12)),
+        Text(t, style: TextStyle(color: C.sub, fontSize: 12)),
       ]);
 }

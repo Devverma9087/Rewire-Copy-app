@@ -8,7 +8,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
-        android:label="Steadfast"
+        android:label="Rewire"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false">
@@ -46,7 +46,7 @@
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".StreakWidget" android:exported="false" android:label="Steadfast streak">
+        <receiver android:name=".StreakWidget" android:exported="false" android:label="Rewire streak">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

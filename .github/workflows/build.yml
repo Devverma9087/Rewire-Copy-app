@@ -23,6 +23,8 @@ jobs:
       - name: Generate the Android project
         run: |
           flutter --version
+          # The project name sets the Android package id (com.personal.steadfast). Changing it would make
+          # Android treat Rewire as a new app, and the streak and history on the phone would not carry over.
           flutter create --platforms android -a java --org com.personal --project-name steadfast .
           rm -rf test
           python3 tool/patch_android.py .
@@ -52,5 +54,5 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Steadfast-apk
+          name: Rewire-apk
           path: build/app/outputs/flutter-apk/app-release.apk

@@ -61,7 +61,7 @@ class _MirrorScreenState extends State<MirrorScreen> {
             ),
           )
         else
-          Center(child: _error != null ? Padding(padding: const EdgeInsets.all(30), child: sub(_error!, align: TextAlign.center)) : const CircularProgressIndicator()),
+          Center(child: _error != null ? Padding(padding: const EdgeInsets.all(30), child: Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, height: 1.4))) : const CircularProgressIndicator()),
         Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
@@ -73,12 +73,12 @@ class _MirrorScreenState extends State<MirrorScreen> {
             padding: const EdgeInsets.all(22),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               const Text('Look yourself in the eye.',
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white)),
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w400, color: Colors.white)),
               const SizedBox(height: 6),
               Text('This person has stayed clean for ${fmtDur(Store.I.streakMs)}. Is giving in what they really want?',
                   textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Colors.white70, height: 1.4)),
               const Spacer(),
-              Btn("I've got this", color: C.mint, fg: C.bg, onTap: () => Navigator.pop(context)),
+              Btn("I've got this", color: Colors.white, fg: Colors.black, onTap: () => Navigator.pop(context)),
             ]),
           ),
         ),

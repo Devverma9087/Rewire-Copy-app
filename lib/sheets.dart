@@ -14,14 +14,14 @@ Future<void> pledgeSheet(BuildContext context) async {
   await sheet(
     context,
     Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('🤝', textAlign: TextAlign.center, style: TextStyle(fontSize: 46)),
-      const SizedBox(height: 8),
+      const Center(child: IconBadge(Icons.handshake_outlined, size: 64)),
+      const SizedBox(height: 12),
       Center(child: h2("Today's pledge")),
       const SizedBox(height: 14),
-      Text(pledgeText, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, height: 1.5, color: C.text)),
+      Text(pledgeText, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, height: 1.5, color: C.text)),
       const SizedBox(height: 22),
       Builder(
-        builder: (c) => Btn('I pledge', color: C.mint, fg: C.bg, onTap: () async {
+        builder: (c) => Btn('I pledge', color: C.mint, onTap: () async {
           await _s.setNum('pledgeDay', dayKey(nowMs()));
           if (c.mounted) Navigator.pop(c);
         }),
@@ -58,10 +58,10 @@ class _CheckinSheetState extends State<_CheckinSheet> {
                 duration: const Duration(milliseconds: 150),
                 margin: const EdgeInsets.symmetric(horizontal: 3),
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(color: mood == i ? C.accent : C.card2, borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: mood == i ? C.accent : C.card2, borderRadius: BorderRadius.circular(18)),
                 child: Column(children: [
                   Text(moods[i], style: const TextStyle(fontSize: 24)),
-                  Text(moodNames[i], style: TextStyle(fontSize: 11, color: mood == i ? C.text : C.sub)),
+                  Text(moodNames[i], style: TextStyle(fontSize: 11, color: mood == i ? C.onAccent : C.sub)),
                 ]),
               ),
             ),

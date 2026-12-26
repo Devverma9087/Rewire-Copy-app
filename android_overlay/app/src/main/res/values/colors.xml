@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0E1222</color>
-    <color name="nav">#12172B</color>
-    <color name="accent">#7C5CFF</color>
-    <color name="icon_bg">#4F3BD6</color>
+    <color name="bg">#F6F7F3</color>
+    <color name="nav">#F6F7F3</color>
+    <color name="icon_bg">#0B0B0C</color>
+    <color name="widget_start">#FBF1DC</color>
+    <color name="widget_end">#CDEBD7</color>
+    <color name="widget_text">#0B0B0C</color>
+    <color name="widget_sub">#5E6461</color>
 </resources>

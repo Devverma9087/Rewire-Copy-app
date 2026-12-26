@@ -54,13 +54,13 @@ class _PanicScreenState extends State<PanicScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0D19),
-      body: SafeArea(
+      body: Backdrop(child: SafeArea(
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
             child: Row(children: [
-              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close, color: C.sub)),
+              CircleBtn(Icons.close, tip: 'Close', onTap: () => Navigator.pop(context)),
+              const SizedBox(width: 12),
               Expanded(
                 child: Row(children: [
                   for (var i = 0; i < 5; i++)
@@ -73,11 +73,9 @@ class _PanicScreenState extends State<PanicScreen> {
                     ),
                 ]),
               ),
-              IconButton(
-                tooltip: 'Games',
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GameHub())),
-                icon: const Icon(Icons.sports_esports_outlined, color: C.sub),
-              ),
+              const SizedBox(width: 12),
+              CircleBtn(Icons.sports_esports_outlined, tip: 'Games',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GameHub()))),
             ]),
           ),
           Expanded(
@@ -88,7 +86,7 @@ class _PanicScreenState extends State<PanicScreen> {
             ),
           ),
         ]),
-      ),
+      )),
     );
   }
 
@@ -104,12 +102,11 @@ class _PanicScreenState extends State<PanicScreen> {
   Widget _stop() {
     final best = s.bestMs ~/ kDay;
     return _page([
-      const Text('STOP.', style: TextStyle(fontSize: 54, fontWeight: FontWeight.w900, color: C.danger, height: 1)),
+      Text('Stop.', style: TextStyle(fontSize: 68, letterSpacing: -2, fontWeight: FontWeight.w300, color: C.danger, height: 1)),
       const SizedBox(height: 10),
-      const Text("Look at what you're about to throw away.", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: C.text)),
+      Text("Look at what you're about to throw away.", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w300, color: C.text)),
       const SizedBox(height: 22),
       Box(
-        gradient: const LinearGradient(colors: [Color(0xFF2B1C3D), Color(0xFF1A2036)]),
         child: Row(children: [
           Expanded(child: _big('${s.streakDays}', 'days clean', C.mint)),
           Expanded(child: _big(fmtDur(s.streakMs), 'current streak', C.text)),
@@ -118,7 +115,7 @@ class _PanicScreenState extends State<PanicScreen> {
       ),
       sub('An urge usually peaks and fades within 10 to 20 minutes. You only need to get through the next few.'),
       const SizedBox(height: 18),
-      Btn('🪞  Look at yourself', color: C.card2, onTap: () {
+      Btn('Look at yourself', icon: Icons.face, color: C.card2, onTap: () {
         s.suppressLockUntil = nowMs() + 60000;
         Navigator.push(context, MaterialPageRoute(builder: (_) => const MirrorScreen()));
       }),
@@ -126,9 +123,9 @@ class _PanicScreenState extends State<PanicScreen> {
   }
 
   Widget _big(String v, String l, Color c) => Column(children: [
-        Text(v, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: c)),
+        Text(v, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w400, color: c)),
         const SizedBox(height: 2),
-        Text(l, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: C.sub)),
+        Text(l, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: C.sub)),
       ]);
 
   Widget _breathe() {
@@ -141,7 +138,7 @@ class _PanicScreenState extends State<PanicScreen> {
       const SizedBox(height: 10),
       Center(
         child: Text('“${encourage[encI % encourage.length]}”',
-            textAlign: TextAlign.center, style: const TextStyle(color: C.gold, fontSize: 16, fontStyle: FontStyle.italic, fontWeight: FontWeight.w600)),
+            textAlign: TextAlign.center, style: TextStyle(color: C.text, fontSize: 18, height: 1.35, fontWeight: FontWeight.w300)),
       ),
     ], next: breaths >= 3 ? 'I feel calmer. Next' : 'Next (${3 - breaths} breaths to go)', onNext: () => go(2));
   }
@@ -153,6 +150,7 @@ class _PanicScreenState extends State<PanicScreen> {
       sub('Urges are usually a different need in disguise. Name it.'),
       const SizedBox(height: 16),
       GridView.count(
+        padding: EdgeInsets.zero,
         crossAxisCount: 3,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -165,11 +163,11 @@ class _PanicScreenState extends State<PanicScreen> {
               onTap: () => setState(() => feeling = i),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
-                decoration: BoxDecoration(color: feeling == i ? C.accent : C.card, borderRadius: BorderRadius.circular(18)),
+                decoration: BoxDecoration(color: feeling == i ? C.accent : C.card, borderRadius: BorderRadius.circular(22)),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Text(panicFeelings[i][0], style: const TextStyle(fontSize: 28)),
                   const SizedBox(height: 4),
-                  Text(panicFeelings[i][1], textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: C.text, fontSize: 13)),
+                  Text(panicFeelings[i][1], textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w500, color: feeling == i ? C.onAccent : C.text, fontSize: 13)),
                 ]),
               ),
             ),
@@ -182,7 +180,7 @@ class _PanicScreenState extends State<PanicScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             label('What helps', color: C.mint),
             const SizedBox(height: 6),
-            Text(panicFeelings[feeling][2], style: const TextStyle(fontSize: 15.5, height: 1.45, color: C.text)),
+            Text(panicFeelings[feeling][2], style: TextStyle(fontSize: 15.5, height: 1.45, color: C.text)),
           ]),
         ),
       ],
@@ -199,7 +197,7 @@ class _PanicScreenState extends State<PanicScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             h2('Remember why'),
             for (final r in reasons)
-              Padding(padding: const EdgeInsets.only(top: 8), child: Text('•  $r', style: const TextStyle(fontSize: 15, color: C.text))),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('•  $r', style: TextStyle(fontSize: 15, color: C.text))),
           ]),
         ),
       Box(
@@ -211,12 +209,12 @@ class _PanicScreenState extends State<PanicScreen> {
               child: Row(children: [
                 Text(a[0], style: const TextStyle(fontSize: 20)),
                 const SizedBox(width: 10),
-                Expanded(child: Text(a[1], style: const TextStyle(fontSize: 15, color: C.text))),
+                Expanded(child: Text(a[1], style: TextStyle(fontSize: 15, color: C.text))),
               ]),
             ),
         ]),
       ),
-      Btn('🎮  Distract me with a game', color: C.card2,
+      Btn('Distract me with a game', icon: Icons.sports_esports_outlined, color: C.card2,
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const GameHub()))),
     ], next: 'Next', onNext: () => go(4));
   }
@@ -227,7 +225,7 @@ class _PanicScreenState extends State<PanicScreen> {
       const SizedBox(height: 6),
       sub('Every urge you beat rewires your brain a little more. Log it and count the win.'),
       const SizedBox(height: 22),
-      Btn('✅  Yes, I beat it', color: C.mint, fg: C.bg, onTap: () async {
+      Btn('Yes, I beat it', icon: Icons.check, color: C.mint, onTap: () async {
         await s.add('urges', {
           't': nowMs(), 'intensity': 7, 'trigger': feeling >= 0 ? _feelingTrigger(feeling) : 'Panic button', 'resisted': true,
           'note': 'Beat it with the panic button',
@@ -238,7 +236,7 @@ class _PanicScreenState extends State<PanicScreen> {
           builder: (c) => AlertDialog(
             title: const Text('🏆  That is a real win'),
             content: Text('Urge beaten and logged. Your streak lives on: ${fmtDur(s.streakMs)} and counting.',
-                style: const TextStyle(color: C.sub, height: 1.4)),
+                style: TextStyle(color: C.sub, height: 1.4)),
             actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Back to my day'))],
           ),
         );

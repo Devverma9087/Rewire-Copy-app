@@ -78,7 +78,7 @@ public class BlockerVpnService extends VpnService implements Runnable {
     void start() {
         try {
             Builder b = new Builder();
-            b.setSession("Steadfast blocker");
+            b.setSession("Rewire blocker");
             b.addAddress("10.111.222.1", 32);
             b.addDnsServer("10.111.222.2");
             b.addRoute("10.111.222.2", 32);

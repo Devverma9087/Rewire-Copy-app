@@ -8,6 +8,7 @@ import '../content.dart';
 import '../native.dart';
 import '../store.dart';
 import '../ui.dart';
+import '../widgets.dart';
 import 'assessment.dart';
 import 'plan.dart';
 import 'wallpaper.dart';
@@ -50,16 +51,16 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final last = s.list('assessments');
-    return ListView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 30), children: [
-      h1('More'),
-      const SizedBox(height: 14),
-      _tile('🗺️', '30-day recovery plan', 'Day ${s.planDay.clamp(1, 30)} · ${s.planDoneCount}/30 done', () => _push(const PlanScreen())),
-      _tile('🧭', 'Self-assessment',
+    return ListView(padding: EdgeInsets.fromLTRB(18, 16, 18, navPad(context)), children: [
+      const TopBar('More'),
+      const SizedBox(height: 18),
+      _tile(Icons.checklist, '30-day recovery plan', 'Day ${s.planDay.clamp(1, 30)} · ${s.planDoneCount}/30 done', () => _push(const PlanScreen())),
+      _tile(Icons.explore_outlined, 'Self-assessment',
           last.isEmpty ? 'Take the assessment' : 'Last result: ${last.last['level']} (${last.last['score']}/24) · retake',
           () => _push(const AssessmentFlow(onboarding: false))),
-      _tile('🖼️', 'Wallpaper maker', 'Turn your streak and a quote into a wallpaper', () => _push(const WallpaperScreen())),
-      _tile('❓', 'How it works', 'The science and the tools', () => _push(const HowItWorksScreen())),
-      const SizedBox(height: 6),
+      _tile(Icons.wallpaper, 'Wallpaper maker', 'Turn your streak and a quote into a wallpaper', () => _push(const WallpaperScreen())),
+      _tile(Icons.help_outline, 'How it works', 'The science and the tools', () => _push(const HowItWorksScreen())),
+      _appearance(),
       _blocker(),
       _reminder(),
       _streakGoal(),
@@ -67,25 +68,25 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
       _widgetCard(),
       _data(),
       const SizedBox(height: 10),
-      Center(child: sub('Steadfast 2.0 · personal build · data stays on this phone', size: 12)),
+      Center(child: sub('Rewire 2.1 · personal build · data stays on this phone', size: 12)),
     ]);
   }
 
-  Widget _tile(String e, String t, String d, VoidCallback onTap) => Box(
+  Widget _tile(IconData e, String t, String d, VoidCallback onTap) => Box(
         onTap: onTap,
         padding: const EdgeInsets.all(14),
         margin: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
-          Text(e, style: const TextStyle(fontSize: 24)),
+          IconBadge(e),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(t, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: C.text)),
+              Text(t, style: TextStyle(fontWeight: FontWeight.w500, fontSize: 15.5, color: C.text)),
               const SizedBox(height: 2),
               sub(d, size: 12.5),
             ]),
           ),
-          const Icon(Icons.chevron_right, color: C.sub),
+          const CornerArrow(),
         ]),
       );
 
@@ -99,11 +100,24 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
 
   Widget _switch(String t, bool v, ValueChanged<bool> on, {String? subtitle}) => SwitchListTile(
         contentPadding: EdgeInsets.zero,
-        title: Text(t, style: const TextStyle(fontSize: 15, color: C.text)),
-        subtitle: subtitle == null ? null : Text(subtitle, style: const TextStyle(color: C.sub, fontSize: 12)),
+        title: Text(t, style: TextStyle(fontSize: 15, color: C.text)),
+        subtitle: subtitle == null ? null : Text(subtitle, style: TextStyle(color: C.sub, fontSize: 12)),
         value: v,
         onChanged: on,
       );
+
+  // ------------------------------------------------------------ appearance
+  Widget _appearance() {
+    const modes = ['system', 'light', 'dark'];
+    return _section('Appearance', [
+      const SizedBox(height: 6),
+      ChoiceChips(
+        options: const ['System', 'Light', 'Dark'],
+        selected: modes.indexOf(s.str('theme', 'system')).clamp(0, 2),
+        onChanged: (i) => s.setStr('theme', modes[i]),
+      ),
+    ]);
+  }
 
   // ------------------------------------------------------------ blocker
   Widget _blocker() {
@@ -112,7 +126,7 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
       sub('Filters adult sites on the whole phone, in every browser and app, with a local DNS filter. '
           'Only website lookups pass through it; nothing is logged.'),
       const SizedBox(height: 12),
-      Btn(vpnOn ? 'Turn blocker off' : 'Turn blocker on', color: vpnOn ? C.card2 : C.mint, fg: vpnOn ? C.text : C.bg, onTap: () async {
+      Btn(vpnOn ? 'Turn blocker off' : 'Turn blocker on', color: vpnOn ? C.card2 : C.mint, onTap: () async {
         if (vpnOn) {
           if (await _stopCountdown()) {
             await s.setFlag('blockerOn', false);
@@ -144,10 +158,11 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
       label('My blocked sites'),
       for (final d in custom)
         Row(children: [
-          const Text('🚫  '),
-          Expanded(child: Text(d, style: const TextStyle(color: C.text))),
+          Icon(Icons.block, size: 17, color: C.danger),
+          const SizedBox(width: 10),
+          Expanded(child: Text(d, style: TextStyle(color: C.text))),
           IconButton(
-            icon: const Icon(Icons.close, size: 18, color: C.sub),
+            icon: Icon(Icons.close, size: 18, color: C.sub),
             onPressed: () async {
               await s.saveStrings('customBlocked', s.strings('customBlocked')..remove(d));
               Native.reloadBlocker();
@@ -169,7 +184,7 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
       }),
       const SizedBox(height: 14),
       sub('For stronger protection:\n'
-          '• Android Settings → Network → VPN → Steadfast ⚙ → turn on "Always-on VPN" and "Block connections without VPN".\n'
+          '• Android Settings → Network → VPN → Rewire ⚙ → turn on "Always-on VPN" and "Block connections without VPN".\n'
           '• Set Private DNS to "Off" or "Automatic".\n'
           '• In Chrome: Settings → Privacy → "Use secure DNS" off.', size: 12.5),
       const SizedBox(height: 10),
@@ -177,7 +192,7 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
         s.suppressLockUntil = nowMs() + 120000;
         Native.openVpnSettings();
       }),
-    ], trailing: Text(vpnOn ? '● ACTIVE' : '○ OFF', style: TextStyle(color: vpnOn ? C.mint : C.sub, fontWeight: FontWeight.w800, fontSize: 12)));
+    ], trailing: Pill(vpnOn ? 'Active' : 'Off', vpnOn ? C.mint : C.card2));
   }
 
   Future<bool> _stopCountdown() async {
@@ -202,7 +217,7 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
         Native.scheduleReminder();
       }),
       Row(children: [
-        Expanded(child: Text('Time: ${t.format(context)}', style: const TextStyle(color: C.text))),
+        Expanded(child: Text('Time: ${t.format(context)}', style: TextStyle(color: C.text))),
         Btn('Change', small: true, color: C.card2, onTap: () async {
           final p = await showTimePicker(context: context, initialTime: t);
           if (p == null) return;
@@ -218,7 +233,7 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
   Widget _streakGoal() {
     return _section('Streak & goal', [
       Row(children: [
-        Expanded(child: Text('Started: ${fmtDate(s.streakStart)}', style: const TextStyle(color: C.text))),
+        Expanded(child: Text('Started: ${fmtDate(s.streakStart)}', style: TextStyle(color: C.text))),
         Btn('Edit', small: true, color: C.card2, onTap: () async {
           final st = DateTime.fromMillisecondsSinceEpoch(s.streakStart);
           final d = await showDatePicker(context: context, firstDate: DateTime(2000), lastDate: DateTime.now(), initialDate: st);
@@ -231,7 +246,7 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
       ]),
       const SizedBox(height: 10),
       Row(children: [
-        Expanded(child: Text('Goal: ${s.goal} days', style: const TextStyle(color: C.text))),
+        Expanded(child: Text('Goal: ${s.goal} days', style: TextStyle(color: C.text))),
         Btn('Change', small: true, color: C.card2, onTap: () async {
           final t = await promptText(context, 'Goal (days)', initial: '${s.goal}', type: TextInputType.number);
           final g = int.tryParse(t ?? '');
@@ -289,7 +304,7 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
   }
 
   Widget _widgetCard() => _section('Home-screen widget', [
-        sub('Long-press your home screen → Widgets → Steadfast to add a live streak counter.'),
+        sub('Long-press your home screen → Widgets → Rewire to add a live streak counter.'),
       ]);
 
   // ------------------------------------------------------------ data
@@ -312,7 +327,7 @@ class _MoreScreenState extends State<MoreScreen> with WidgetsBindingObserver {
           final ok = await s.importJson(t);
           if (mounted) toast(context, ok ? 'Backup restored' : "That doesn't look like a valid backup");
         }),
-        Btn('Reset all', small: true, color: const Color(0xFF4A2030), onTap: () async {
+        Btn('Reset all', small: true, outline: true, color: C.danger, onTap: () async {
           if (await confirm(context, 'Erase everything?',
               'All streaks, check-ins, urges, relapses and settings will be permanently deleted from this phone.',
               ok: 'Erase', okColor: C.danger)) {
@@ -361,10 +376,10 @@ class _CountdownDialogState extends State<_CountdownDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Turn off the blocker?'),
-      content: const Text('Take a breath first. If you still want it off, the button unlocks in 20 seconds.',
+      content: Text('Take a breath first. If you still want it off, the button unlocks in 20 seconds.',
           style: TextStyle(color: C.sub, height: 1.4)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it on', style: TextStyle(fontWeight: FontWeight.w700))),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep it on', style: TextStyle(fontWeight: FontWeight.w500))),
         TextButton(
           onPressed: left > 0 ? null : () => Navigator.pop(context, true),
           child: Text(left > 0 ? 'Wait ${left}s' : 'Turn off', style: TextStyle(color: left > 0 ? C.sub : C.danger)),
@@ -378,8 +393,7 @@ class HowItWorksScreen extends StatelessWidget {
   const HowItWorksScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('How it works')),
+    return AppPage(title: 'How it works',
       body: ListView(padding: const EdgeInsets.all(18), children: [
         for (final h in howItWorks)
           Box(

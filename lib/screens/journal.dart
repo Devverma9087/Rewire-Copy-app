@@ -20,31 +20,16 @@ class _JournalScreenState extends State<JournalScreen> {
   @override
   Widget build(BuildContext context) {
     final items = s.list(keys[seg]);
-    return ListView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 24), children: [
-      h1('Journal'),
+    return ListView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 0).copyWith(bottom: navPad(context)), children: [
+      const TopBar('Journal'),
       const SizedBox(height: 14),
-      Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: C.card, borderRadius: BorderRadius.circular(16)),
-        child: Row(children: [
-          for (var i = 0; i < 3; i++)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => seg = i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(color: seg == i ? C.accent : Colors.transparent, borderRadius: BorderRadius.circular(13)),
-                  child: Text('${names[i]} (${s.list(keys[i]).length})',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: seg == i ? C.text : C.sub)),
-                ),
-              ),
-            ),
-        ]),
+      Segments(
+        options: [for (var i = 0; i < 3; i++) '${names[i]} (${s.list(keys[i]).length})'],
+        selected: seg,
+        onChanged: (i) => setState(() => seg = i),
       ),
       const SizedBox(height: 12),
-      Btn(['+ New check-in', '+ Log an urge', 'Log a relapse'][seg], color: seg == 2 ? C.card2 : C.accent, onTap: () {
+      Btn(['+ New check-in', '+ Log an urge', 'Log a relapse'][seg], onTap: () {
         if (seg == 0) {
           checkinSheet(context);
         } else if (seg == 1) {
@@ -77,22 +62,22 @@ class _JournalScreenState extends State<JournalScreen> {
       final m = (((o['mood'] as num?) ?? 3).toInt() - 1).clamp(0, 4);
       final clean = o['clean'] != false;
       top = [
-        Text('${moods[m]} ${moodNames[m]}  ·  urge ${o['urge']}/10', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: C.text)),
+        Text('${moods[m]} ${moodNames[m]}  ·  urge ${o['urge']}/10', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: C.text)),
         const SizedBox(height: 3),
-        Text(clean ? '✓ Stayed clean' : '✗ Slipped', style: TextStyle(color: clean ? C.mint : C.warn, fontWeight: FontWeight.w700, fontSize: 13)),
+        Text(clean ? 'Stayed clean' : 'Slipped', style: TextStyle(color: clean ? C.mint : C.warn, fontWeight: FontWeight.w500, fontSize: 13)),
       ];
     } else if (seg == 1) {
       final r = o['resisted'] == true;
       top = [
-        Text('Urge ${o['intensity']}/10  ·  ${o['trigger']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: C.text)),
+        Text('Urge ${o['intensity']}/10  ·  ${o['trigger']}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: C.text)),
         const SizedBox(height: 3),
-        Text(r ? '💪 Resisted' : 'Gave in', style: TextStyle(color: r ? C.mint : C.danger, fontWeight: FontWeight.w700, fontSize: 13)),
+        Text(r ? 'Resisted' : 'Gave in', style: TextStyle(color: r ? C.mint : C.danger, fontWeight: FontWeight.w500, fontSize: 13)),
       ];
     } else {
       top = [
-        Text('Streak ended at ${fmtDur((o['ms'] as num).toInt())}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: C.text)),
+        Text('Streak ended at ${fmtDur((o['ms'] as num).toInt())}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: C.text)),
         const SizedBox(height: 3),
-        Text('Trigger: ${o['trigger']}', style: const TextStyle(color: C.danger, fontWeight: FontWeight.w700, fontSize: 13)),
+        Text('Trigger: ${o['trigger']}', style: TextStyle(color: C.danger, fontWeight: FontWeight.w500, fontSize: 13)),
       ];
     }
     return GestureDetector(
@@ -100,9 +85,9 @@ class _JournalScreenState extends State<JournalScreen> {
       child: Box(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ...top,
-          if (note.isNotEmpty) ...[const SizedBox(height: 8), Text(note, style: const TextStyle(color: Color(0xDDF2F4FF), fontSize: 14))],
+          if (note.isNotEmpty) ...[const SizedBox(height: 8), Text(note, style: TextStyle(color: C.text, fontSize: 14))],
           const SizedBox(height: 8),
-          Text(fmtDate((o['t'] as num).toInt()), style: const TextStyle(color: C.sub, fontSize: 12)),
+          Text(fmtDate((o['t'] as num).toInt()), style: TextStyle(color: C.sub, fontSize: 12)),
         ]),
       ),
     );
@@ -116,8 +101,8 @@ class _JournalScreenState extends State<JournalScreen> {
           if (seg == 2)
             ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Edit'), onTap: () => Navigator.pop(c, 'edit')),
           ListTile(
-            leading: const Icon(Icons.delete_outline, color: C.danger),
-            title: const Text('Delete', style: TextStyle(color: C.danger)),
+            leading: Icon(Icons.delete_outline, color: C.danger),
+            title: Text('Delete', style: TextStyle(color: C.danger)),
             onTap: () => Navigator.pop(c, 'delete'),
           ),
         ]),

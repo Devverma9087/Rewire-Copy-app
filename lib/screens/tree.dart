@@ -16,11 +16,10 @@ class TreeScreen extends StatelessWidget {
     final lvl = TreePainter.levelFor(d);
     // days needed for the next level: level = 2 + floor(log2(days+1))
     final nextDays = lvl >= 8 ? null : lvl == 1 ? 1 : pow(2, lvl - 1).toInt() - 1;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Your tree')),
+    return AppPage(title: 'Your tree',
       body: ListView(padding: const EdgeInsets.all(18), children: [
         Box(
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B2347), Color(0xFF14243A)]),
+          
           child: TreeView(d, height: 380),
         ),
         Center(child: h1('Level $lvl')),
@@ -30,7 +29,7 @@ class TreeScreen extends StatelessWidget {
         if (nextDays != null && nextDays > d) ...[
           label('Next level at $nextDays days'),
           const SizedBox(height: 8),
-          ProgressLine(d / nextDays),
+          ProgressLine(d / nextDays, height: 22),
           const SizedBox(height: 6),
           sub('${nextDays - d} more clean days to grow.'),
         ] else
