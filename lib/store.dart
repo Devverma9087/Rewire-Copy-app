@@ -118,20 +118,41 @@ class Store extends ChangeNotifier {
     return b;
   }
 
-  Future<void> relapse(String trigger, String note) async {
-    final n = nowMs();
-    await add('relapses', {'t': n, 'start': streakStart, 'ms': n - streakStart, 'trigger': trigger, 'note': note});
-    await setStreakStart(n);
+  /// Logs a relapse now, or at an earlier time [at] if it was forgotten.
+  /// The list stays in time order. A relapse inside the current streak restarts the streak from
+  /// that moment; an older one only splits the past streak it happened in.
+  Future<void> relapse(String trigger, String note, {int? at}) async {
+    final t = min(at ?? nowMs(), nowMs());
+    final l = list('relapses');
+    var i = l.indexWhere((r) => (r['t'] as num).toInt() > t);
+    if (i < 0) i = l.length;
+    final current = t >= streakStart;
+    var start = t; // unknown when it falls outside every recorded streak
+    if (current) {
+      start = streakStart;
+    } else if (i < l.length && (l[i]['start'] as num).toInt() <= t) {
+      start = (l[i]['start'] as num).toInt();
+      l[i]['start'] = t;
+      l[i]['ms'] = (l[i]['t'] as num).toInt() - t;
+    }
+    l.insert(i, {'t': t, 'start': start, 'ms': t - start, 'trigger': trigger, 'note': note});
+    await saveList('relapses', l);
+    if (current) await setStreakStart(t);
   }
 
-  /// Deleting the most recent relapse restores the streak it ended.
+  /// Deleting a relapse joins the streaks before and after it again.
   Future<void> deleteRelapse(int i) async {
     final l = list('relapses');
     if (i < 0 || i >= l.length) return;
-    if (i == l.length - 1 && streakStart >= ((l[i]['t'] as num?)?.toInt() ?? 0)) {
-      await setStreakStart((l[i]['start'] as num).toInt());
+    final t = (l[i]['t'] as num?)?.toInt() ?? 0, start = (l[i]['start'] as num).toInt();
+    if (i == l.length - 1) {
+      if (streakStart >= t) await setStreakStart(start);
+    } else if ((l[i + 1]['start'] as num).toInt() == t) {
+      l[i + 1]['start'] = start;
+      l[i + 1]['ms'] = (l[i + 1]['t'] as num).toInt() - start;
     }
-    await removeAt('relapses', i);
+    l.removeAt(i);
+    await saveList('relapses', l);
   }
 
   Future<void> editRelapse(int i, String trigger, String note) async {

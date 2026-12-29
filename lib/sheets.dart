@@ -156,7 +156,34 @@ class RelapseSheet extends StatefulWidget {
 
 class _RelapseSheetState extends State<RelapseSheet> {
   int trig = 0;
+  int? at; // null = just now
   final note = TextEditingController();
+
+  Future<void> _pickTime() async {
+    final now = DateTime.now();
+    final init = at == null ? now : DateTime.fromMillisecondsSinceEpoch(at!);
+    final d = await showDatePicker(context: context, firstDate: DateTime(2000), lastDate: now, initialDate: init, helpText: 'When did it happen?');
+    if (d == null || !mounted) return;
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(init));
+    if (t == null || !mounted) return;
+    final ms = DateTime(d.year, d.month, d.day, t.hour, t.minute).millisecondsSinceEpoch;
+    if (ms > nowMs()) {
+      setState(() => at = nowMs());
+      return;
+    }
+    setState(() => at = ms);
+  }
+
+  String _effect() {
+    final t = at;
+    if (t == null) {
+      return 'This ends your current streak of ${fmtDur(_s.streakMs)} and starts a new one now. Your best streak and history stay.';
+    }
+    if (t >= _s.streakStart) {
+      return 'Your streak will end at ${fmtDur(t - _s.streakStart)}, and the new one will count from ${fmtDate(t)}.';
+    }
+    return 'This was before your current streak, so the current streak stays. Only your history and calendar change.';
+  }
 
   @override
   void initState() {
@@ -176,9 +203,36 @@ class _RelapseSheetState extends State<RelapseSheet> {
       h2(edit ? 'Edit relapse' : 'Log a relapse'),
       const SizedBox(height: 8),
       if (!edit)
-        sub("It's okay. A slip isn't the end. What matters is what you do next.\n\n"
-            'This ends your current streak of ${fmtDur(_s.streakMs)} and starts a new one now. '
-            'Your best streak and history stay.'),
+        sub("It's okay. A slip isn't the end. What matters is what you do next."),
+      if (!edit) ...[
+        const SizedBox(height: 16),
+        label('When did it happen?'),
+        const SizedBox(height: 10),
+        ChoiceChips(options: const ['Just now', 'Earlier: pick date & time'], selected: at == null ? 0 : 1, onChanged: (i) {
+          if (i == 0) {
+            setState(() => at = null);
+          } else {
+            _pickTime();
+          }
+        }),
+        if (at != null) ...[
+          const SizedBox(height: 10),
+          Box(
+            color: C.card2,
+            margin: EdgeInsets.zero,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            onTap: _pickTime,
+            child: Row(children: [
+              Icon(Icons.event_outlined, size: 20, color: C.text),
+              const SizedBox(width: 12),
+              Expanded(child: Text(fmtDate(at!), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: C.text))),
+              label('Change'),
+            ]),
+          ),
+        ],
+        const SizedBox(height: 10),
+        sub(_effect()),
+      ],
       const SizedBox(height: 16),
       label('What triggered it?'),
       const SizedBox(height: 10),
@@ -186,11 +240,15 @@ class _RelapseSheetState extends State<RelapseSheet> {
       const SizedBox(height: 14),
       TextField(controller: note, maxLines: 3, decoration: const InputDecoration(hintText: 'What will you do differently next time?')),
       const SizedBox(height: 18),
-      Btn(edit ? 'Save' : 'Reset streak', color: edit ? C.accent : C.danger, onTap: () async {
+      Btn(edit ? 'Save' : (at == null || at! >= _s.streakStart) ? 'Reset streak' : 'Add to history', color: edit ? C.accent : C.danger, onTap: () async {
         if (edit) {
           await _s.editRelapse(widget.editIndex!, triggers[trig], note.text.trim());
         } else {
-          await _s.relapse(triggers[trig], note.text.trim());
+          final current = at == null || at! >= _s.streakStart;
+          await _s.relapse(triggers[trig], note.text.trim(), at: at);
+          if (!context.mounted) return;
+          Navigator.pop(context, current);
+          return;
         }
         if (!context.mounted) return;
         Navigator.pop(context, true);
@@ -201,5 +259,6 @@ class _RelapseSheetState extends State<RelapseSheet> {
 
 Future<void> relapseSheet(BuildContext context) async {
   final ok = await sheet<bool>(context, const RelapseSheet());
-  if (ok == true && context.mounted) toast(context, "New streak started. You've got this.");
+  if (ok == null || !context.mounted) return;
+  toast(context, ok ? "New streak started. You've got this." : 'Added to your history');
 }

@@ -21,7 +21,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final s = Store.I;
   Timer? _t;
-  int view = 0; // 0 next badge, 1 goal, 2 best streak
+  int view = 0; // 0 next badge, 1 best streak
+  bool reasonsOpen = false;
 
   @override
   void initState() {
@@ -43,10 +44,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListView(padding: EdgeInsets.fromLTRB(18, 16, 18, navPad(context)), children: [
       TopBar(hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening', subtitle: 'Here is your streak 🔥'),
       const SizedBox(height: 22),
-      Segments(options: const ['Next badge', 'Goal', 'Best streak'], selected: view, onChanged: (i) => setState(() => view = i)),
+      Segments(options: const ['Next badge', 'Best streak'], selected: view, onChanged: (i) => setState(() => view = i)),
       const SizedBox(height: 18),
       _gauge(),
       const SizedBox(height: 18),
+      _goalCard(),
       _panicButton(),
       const SizedBox(height: 18),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -56,11 +58,6 @@ class _HomeScreenState extends State<HomeScreen> {
         _action(Icons.restart_alt, 'Relapse', () => relapseSheet(context)),
       ]),
       const SizedBox(height: 18),
-      _stats(),
-      _riskCard(),
-      _planCard(),
-      _treeCard(),
-      _reasonsCard(),
       Box(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           label("Today's thought"),
@@ -68,6 +65,11 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(quotes[dayKey(nowMs()) % quotes.length], style: TextStyle(fontSize: 19, height: 1.4, fontWeight: FontWeight.w300, color: C.text)),
         ]),
       ),
+      _stats(),
+      _riskCard(),
+      _planCard(),
+      _treeCard(),
+      _reasonsCard(),
     ]);
   }
 
@@ -89,15 +91,12 @@ class _HomeScreenState extends State<HomeScreen> {
         to = milestones[idx];
         caption = '${milestoneIcons[idx]} ${milestoneNames[idx]} in ${fmtDur(to * kDay - ms)}';
       }
-    } else if (view == 1) {
-      to = s.goal;
-      caption = ms >= to * kDay ? 'Goal reached. Set a bigger one in More.' : '${fmtDur(to * kDay - ms)} left to your $to-day goal';
     } else {
       final best = s.bestMs;
       to = max(1, (best / kDay).ceil());
       caption = ms >= best ? 'This is your best streak so far' : '${fmtDur(best - ms)} left to beat your best';
     }
-    final prog = view == 2 ? ms / max(1, s.bestMs) : (ms - from * kDay) / ((to - from) * kDay);
+    final prog = view == 1 ? ms / max(1, s.bestMs) : (ms - from * kDay) / ((to - from) * kDay);
     final span = to - from;
     final labels = [for (var i = 0; i <= 4; i++) (i == 0 || i == 4 || span >= 4) ? '${(from + span * i / 4).round()}' : ''];
 
@@ -117,6 +116,24 @@ class _HomeScreenState extends State<HomeScreen> {
       const SizedBox(height: 4),
       sub(caption, align: TextAlign.center),
     ]);
+  }
+
+  Widget _goalCard() {
+    final ms = s.streakMs, total = s.goal * kDay;
+    final reached = ms >= total;
+    final left = 100 - (ms * 100 ~/ total).clamp(0, 100);
+    return Box(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: h2('${s.goal}-day goal')),
+          Text(reached ? 'Reached 🎉' : '$left% left', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: reached ? C.mint : C.text)),
+        ]),
+        const SizedBox(height: 12),
+        ProgressLine(ms / total),
+        const SizedBox(height: 10),
+        sub(reached ? 'Set a bigger goal in More.' : '${fmtDur(total - ms)} to go'),
+      ]),
+    );
   }
 
   Widget _panicButton() => Material(
@@ -267,15 +284,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _reasonsCard() {
     final rs = s.strings('reasons');
-    return Box(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: h2("Why I'm quitting")),
-          CircleBtn(Icons.add, size: 38, tip: 'Add a reason', onTap: () async {
-            final t = await promptText(context, 'Add a reason', hint: 'e.g. To be present with the people I love');
-            if (t != null && t.isNotEmpty) await s.saveStrings('reasons', s.strings('reasons')..add(t));
-          }),
+    final header = Row(children: [
+      IconBadge(Icons.favorite_border, color: C.danger),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          h2("Why I'm quitting"),
+          const SizedBox(height: 2),
+          sub(reasonsOpen ? 'Tap to close' : rs.isEmpty ? 'Tap to add your reasons' : '${rs.length} ${rs.length == 1 ? 'reason' : 'reasons'}, tap to open', size: 13),
         ]),
+      ),
+      Icon(reasonsOpen ? Icons.expand_less : Icons.expand_more, color: C.text),
+    ]);
+    return Box(
+      onTap: () => setState(() => reasonsOpen = !reasonsOpen),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: !reasonsOpen ? [header] : [
+        header,
         if (rs.isEmpty) ...[
           const SizedBox(height: 8),
           sub('Add the reasons that matter to you. They show up when you press the panic button.'),
@@ -294,6 +318,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ]),
           ),
+        const SizedBox(height: 14),
+        Btn('Add a reason', small: true, icon: Icons.add, onTap: () async {
+          final t = await promptText(context, 'Add a reason', hint: 'e.g. To be present with the people I love');
+          if (t != null && t.isNotEmpty) await s.saveStrings('reasons', s.strings('reasons')..add(t));
+        }),
       ]),
     );
   }

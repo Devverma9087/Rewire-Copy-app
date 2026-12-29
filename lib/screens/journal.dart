@@ -75,7 +75,7 @@ class _JournalScreenState extends State<JournalScreen> {
       ];
     } else {
       top = [
-        Text('Streak ended at ${fmtDur((o['ms'] as num).toInt())}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: C.text)),
+        Text((o['ms'] as num) > 0 ? 'Streak ended at ${fmtDur((o['ms'] as num).toInt())}' : 'Relapse', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: C.text)),
         const SizedBox(height: 3),
         Text('Trigger: ${o['trigger']}', style: TextStyle(color: C.danger, fontWeight: FontWeight.w500, fontSize: 13)),
       ];
@@ -113,7 +113,7 @@ class _JournalScreenState extends State<JournalScreen> {
       await sheet(context, RelapseSheet(editIndex: i));
     } else if (a == 'delete') {
       final ok = await confirm(context, 'Delete this entry?',
-          seg == 2 ? 'If this is your most recent relapse, your previous streak will be restored.' : "This can't be undone.",
+          seg == 2 ? 'The streaks before and after it will be joined again.' : "This can't be undone.",
           ok: 'Delete', okColor: C.danger);
       if (!ok) return;
       if (seg == 2) {
